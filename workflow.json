@@ -1,0 +1,79 @@
+{
+  "name": "Godkids Wheel - Spin",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wheel-spin",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Spin Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5d1c8e7a-0001-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Wheel result — runs on the n8n server, so visitors can't see it.\n\n// Chance of each prize, in percent. Edit these numbers to change the odds.\n// They don't have to add up to exactly 100 — they are scaled automatically.\nconst ODDS = [\n  { value: 50,   percent: 95 },\n  { value: 100,  percent: 5 },\n  { value: 200,  percent: 1 },\n  { value: 500,  percent: 0.05 },\n  { value: 1000, percent: 0.01 },\n];\n\n// Optional override: set to a prize amount (e.g. 50) to ALWAYS give that amount.\n// Leave as null to use the odds above.\nconst FIXED_PRIZE = null;\n\nlet value;\nconst fixed = ODDS.find((o) => o.value === FIXED_PRIZE);\n\nif (fixed) {\n  value = fixed.value;\n} else {\n  const total = ODDS.reduce((sum, o) => sum + o.percent, 0);\n  let roll = Math.random() * total;\n  value = ODDS[ODDS.length - 1].value; // safety fallback\n  for (const o of ODDS) {\n    if (roll < o.percent) {\n      value = o.value;\n      break;\n    }\n    roll -= o.percent;\n  }\n}\n\nreturn [{ json: { value } }];\n"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Decide Prize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Send Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Spin Webhook": {
+      "main": [
+        [
+          {
+            "node": "Decide Prize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide Prize": {
+      "main": [
+        [
+          {
+            "node": "Send Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
